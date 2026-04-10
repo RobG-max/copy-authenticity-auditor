@@ -17,9 +17,9 @@ vader = SentimentIntensityAnalyzer()
 scores = vader.polarity_scores(user_text)
 
 #extract the scores
-neg_score = scores['neg']*100
-pos_score = scores['pos']*100
-neu_score = scores['neu']*100
+neg_score = round(scores['neg']*100,1)
+pos_score = round(scores['pos']*100,1)
+neu_score = round(scores['neu']*100,1)
 compound_score = scores['compound']
 is_neutral_trap = neu_score>90
 
@@ -36,15 +36,53 @@ if neg_score > 5 and pos_score > 5:
 # Hype Check
 is_hype = compound_score > 0.85 and len(words) < 15
 
-#Authority (Passive Check)
-weak_verbs = ['is', 'was', 'were', 'be', 'being', 'been', 'am']
+# Number of Passive Verbs
+weak_verbs = ['is', 'was', 'were', 'be', 'being', 'been', 'am', 'are', 'seems', 'appears', 'feels', 'maybe']
 weak_count =sum(1 for word in words if word in weak_verbs)
 is_passive = weak_count /len(words) > 0.2 if len(words)>0 else False
 
-#Friction Check
-friction_words = ['hard', 'difficult', 'try', 'struggle', 'fail', 'but', 'problem']
+# Number of Friction Words
+friction_words = ['hard', 'difficult', 'try', 'struggle', 'fail', 'but', 'problem', 'tough', 'issue', 'stuck']
 friction_count = sum(1 for word in friction_words if word in words)
 
+# Number of Authority Words
+authority_words = ['should', 'must', 'need', 'have to', 'ought']
+authority_count = sum(1 for word in words if word in authority_words)
+
+# Number of Fluff Words - Nominalization Density
+fluff_words = [
+    'optimization', 'utilization', 'innovation', 'synergy', 'methodology',
+    'implementation', 'facilitation', 'revolutionary', 'game-changer',
+    'cutting-edge', 'world-class', 'solution', 'alignment', 'maximization', 'evolution', 'transformation'
+]
+fluff_count = sum(1 for word in words if word in fluff_words)
+fluff_density = (fluff_count / word_count) > 0.08 if word_count > 0 else False
+
+# Number of Overpromise Words
+overpromise_words = [
+    'guaranteed', 'absolute', 'perfect', 'flawless', 'proven',
+    'instant', 'overnight', 'effortless', '100%', 'fail-proof',
+    'ultimate', 'secret', 'miracle', 'unbeatable', 'totally'
+]
+overpromise_count= sum(1 for word in words if word in overpromise_words)
+
+# Number of Urgency Words
+urgency_fluff = [
+    'urgent', 'act-now','act now', 'limited-time', 'limited time', 'last-chance', 'last chance', 'don-t-miss',
+    'exclusive', 'once-in-a-lifetime', 'once in a lifetime', 'limited-stock', 'limited stock', 'offer expires'
+]
+urgency_count= sum(1 for phrase in urgency_fluff if phrase in user_text.lower())
+
+# Number of Status Claims - Density
+status_fluff = [
+    'world-class', 'world class', 'premier', 'leading', 'elite', 'gold-standard',
+    'superior', 'unrivaled', 'best-in-class', 'best in class', 'prestigious', 'expert-led','number 1, first-class', 'first class'
+]
+status_count = sum(1 for phrase in status_fluff if phrase in user_text.lower())
+status_density = (status_count / word_count) > 0.05 if word_count > 0 else False
+
+# is overly salesy flag
+is_salesy = status_density or overpromise_count > 0 or urgency_count > 1
 # create a list to hold extra tips
 extra_tips= []
 
@@ -54,6 +92,11 @@ if is_mixed:
     suggestion = "You are balancing heavy pain with heavy pleasure."
     extra_tips.append("⚠️PRO TIP: High contrast detected! You're using a lot of 'Pain' and 'Pleasure' words. "
                       "Ensure your transition from the problem to the solution feels smooth, not jarring.")
+
+elif is_salesy:
+    vibe = 'Salesy / High Pressure'
+    suggestion = "This copy triggers 'marketing alarms.' Look at the tips below to ground it in authenticity."
+
 elif is_hype:
     vibe = 'High Intensity / Hype'
     suggestion = "This is high intensity copy."
@@ -88,6 +131,29 @@ if is_passive:
 if friction_count > 2:
     extra_tips.append("⚠️ PRO TIP: High Friction! Words like 'try' or 'hard' signal effort. "
                        "Focus on the ease of the transformation.")
+
+# Check Authority
+if authority_count > 1:
+    extra_tips.append("⚠️ PRO TIP: Resistance Alert! Commands like 'should' or 'need' can make a reader defensive. Try inviting them instead.")
+
+# Check for Salesy fluff talk
+if fluff_density:
+    extra_tips.append("⚠️ PRO TIP: Fluff Alert! You're using 'nominalizations' (frozen verbs like 'utilization'). "
+                      "These make copy feel salesy, corporate and heavy. "
+                      "Try turning these back into active verbs to build real connection.")
+
+if status_density:
+    extra_tips.append("⚠️ PRO TIP: Status Alert! Terms like 'world-class' or 'leading' can sound like empty corporate noise. "
+                      "Try replacing status-talk with a specific result you've achieved.")
+
+if urgency_count > 1:
+    extra_tips.append("⚠️ PRO TIP: Urgency Check! You're using high-pressure language. "
+                      "Ensure the deadline or scarcity is authentic; fake urgency is the quickest way to lose a modern audience.")
+
+if overpromise_count > 0:
+    extra_tips.append("⚠️ PRO TIP: Trust Alert! Words like 'guaranteed' or 'instant' trigger skepticism. "
+                      "Focus on the process and the progress rather than promising 'perfect' results.")
+
 
 print(f'Overall Vibe: {vibe}')
 print(f'Breakdown: {neg_score}% Negative | {pos_score}% Positive')
