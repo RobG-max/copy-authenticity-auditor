@@ -1,0 +1,11 @@
+# created by virtualenv automatically
+# PyCharm settings
+.idea/
+
+# Python virtual environment
+venv/
+ENV/
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
