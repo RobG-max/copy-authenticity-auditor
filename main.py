@@ -1,14 +1,14 @@
 import streamlit as st
-from textblob import TextBlob
 from nltk.sentiment.vader import SentimentIntensityAnalyzer
 
 import nltk
 nltk.download('vader_lexicon', quiet=True)
 
 # --- STREAMLIT UI SETUP ---
-st.set_page_config(page_title="ReAmbition Copy Auditor", page_icon="🧠")
-st.title("🧠 Mindset & Authenticity Copy Auditor")
-st.markdown("Enter your copy below to check for psychological friction, status-thumping, and salesy fluff.")
+st.set_page_config(page_title="ReAmbition Authenticity Auditor", page_icon="🧠")
+st.title("🔍 The Authenticity Auditor")
+st.markdown("Strip away the salesy noise. Use this tool to identify psychological barriers and artificial language "
+            "that prevent you from building a real connection with your audience.")
 
 user_text = st.text_area("Enter your text here: ", placeholder="Type or paste your copy here")
 
@@ -16,9 +16,6 @@ if st.button("Analyze Copy"):
     if user_text.strip() == "":
         st.warning("Please enter some text first.")
     else:
-        # Using TextBlob
-        blob = TextBlob(user_text)
-        polarity = round(blob.sentiment.polarity, 2)
 
         # Using VADER - Initialize the module
         vader = SentimentIntensityAnalyzer()
@@ -51,11 +48,15 @@ if st.button("Analyze Copy"):
 
         # Number of Friction Words
         friction_words = ['hard', 'difficult', 'try', 'struggle', 'fail', 'but', 'problem', 'tough', 'issue', 'stuck']
-        friction_count = sum(1 for word in friction_words if word in words)
+        friction_hits = [word for word in friction_words if word in words]
+        friction_count = len(friction_hits)
+        # friction_count = sum(1 for word in friction_words if word in words)
 
         # Number of Authority Words
         authority_words = ['should', 'must', 'need', 'have to', 'ought']
-        authority_count = sum(1 for word in words if word in authority_words)
+        authority_hits = [word for word in authority_words if word in words]
+        authority_count = len(authority_hits)
+        # authority_count = sum(1 for word in words if word in authority_words)
 
         # Number of Fluff Words - Nominalization Density
         fluff_words = [
@@ -63,8 +64,18 @@ if st.button("Analyze Copy"):
             'implementation', 'facilitation', 'revolutionary', 'game-changer',
             'cutting-edge', 'world-class', 'solution', 'alignment', 'maximization', 'evolution', 'transformation'
         ]
-        fluff_count = sum(1 for word in words if word in fluff_words)
+
+        fluff_hits = [word for word in fluff_words if word in words]
+        fluff_count = len(fluff_hits)
         fluff_density = (fluff_count / word_count) > 0.08 if word_count > 0 else False
+
+        # Check for Hypnotic Language
+        hypnotic_words = [
+            'imagine', 'discover', 'notice', 'realize', 'wonder', 'perhaps',
+            'naturally', 'allow', 'experience', 'possibility', 'curious'
+        ]
+        hypnotic_hits = [word for word in hypnotic_words if word in words]
+        hypnotic_count = len(hypnotic_hits)
 
         # Number of Overpromise Words
         overpromise_words = [
@@ -72,7 +83,9 @@ if st.button("Analyze Copy"):
             'instant', 'overnight', 'effortless', '100%', 'fail-proof',
             'ultimate', 'secret', 'miracle', 'unbeatable', 'totally'
         ]
-        overpromise_count= sum(1 for word in words if word in overpromise_words)
+
+        promise_hits = [word for word in overpromise_words if word in user_text.lower()]
+        overpromise_count = len(promise_hits)
 
         # Number of Urgency Words
         urgency_fluff = [
@@ -86,11 +99,14 @@ if st.button("Analyze Copy"):
             'world-class', 'world class', 'premier', 'leading', 'elite', 'gold-standard',
             'superior', 'unrivaled', 'best-in-class', 'best in class', 'prestigious', 'expert-led','number 1, first-class', 'first class'
         ]
-        status_count = sum(1 for phrase in status_fluff if phrase in user_text.lower())
+
+        status_hits = [phrase for phrase in status_fluff if phrase in user_text.lower()]
+        status_count = len(status_hits)
         status_density = (status_count / word_count) > 0.05 if word_count > 0 else False
 
         # is overly salesy flag
         is_salesy = status_density or overpromise_count > 0 or urgency_count > 1
+
         # create a list to hold extra tips
         extra_tips= []
 
@@ -125,12 +141,9 @@ if st.button("Analyze Copy"):
             vibe = 'Negative'
             suggestion = "This feels a bit Heavy! Try switching out some 'friction' words."
 
-
-
         else:
             vibe = 'Balanced'
             suggestion = 'This is a balanced, straightforward message. Make it more exciting by adding emojis or high energy words'
-
 
         # Add the Authority Tip regardless of vibe
         if is_passive:
@@ -139,40 +152,47 @@ if st.button("Analyze Copy"):
 
         #Check for Friction
         if friction_count > 2:
-            extra_tips.append("⚠️ PRO TIP: High Friction! Words like 'try' or 'hard' signal effort. "
-                               "Focus on the ease of the transformation.")
+            friction_str = ", ".join(set(friction_hits))
+            extra_tips.append(f"⚠️ PRO TIP: High Friction! Words like **'{friction_str}'** signal effort and struggle. "
+                              "Try focusing on the ease of the transformation instead.")
 
         # Check Authority
         if authority_count > 1:
-            extra_tips.append("⚠️ PRO TIP: Resistance Alert! Commands like 'should' or 'need' can make a reader defensive. Try inviting them instead.")
+            authority_str = ", ".join(set(authority_hits))
+            extra_tips.append(f"⚠️ PRO TIP: Resistance Alert! Commands like **'{authority_str}'** can make a reader defensive. "
+                              "Try inviting them into the choice instead.")
 
         # Check for Salesy fluff talk
         if fluff_density:
-            extra_tips.append("⚠️ PRO TIP: Fluff Alert! You're using 'nominalizations' (frozen verbs like 'utilization'). "
-                              "These make copy feel salesy, corporate and heavy. "
-                              "Try turning these back into active verbs to build real connection.")
+            fluff_str = ", ".join(set(fluff_hits))
+            extra_tips.append(f"⚠️ PRO TIP: Fluff Alert! You're using 'nominalizations' like **'{fluff_str}'**. "
+                              "These are 'frozen verbs' that make copy feel heavy and corporate. "
+                              "Try turning them back into active verbs (e.g., instead of 'utilization', just say 'use') to build a real connection.")
 
         if status_density:
-            extra_tips.append("⚠️ PRO TIP: Status Alert! Terms like 'world-class' or 'leading' can sound like empty corporate noise. "
-                              "Try replacing status-talk with a specific result you've achieved.")
+            hits_str = ", ".join(set(status_hits))
+            extra_tips.append(
+                f"⚠️ PRO TIP: Inflated Positioning! Using terms like **'{hits_str}'** can sound like empty corporate noise. "
+                f"Try replacing this 'ego-talk' with a specific result you've achieved."
+            )
+
 
         if urgency_count > 1:
             extra_tips.append("⚠️ PRO TIP: Urgency Check! You're using high-pressure language. "
                               "Ensure the deadline or scarcity is authentic; fake urgency is the quickest way to lose a modern audience.")
 
         if overpromise_count > 0:
-            extra_tips.append("⚠️ PRO TIP: Trust Alert! Words like 'guaranteed' or 'instant' trigger skepticism. "
-                              "Focus on the process and the progress rather than promising 'perfect' results.")
+            hits_str = ", ".join(set(promise_hits))
+            extra_tips.append(
+                f"⚠️ PRO TIP: Trust Alert! Words like **'{hits_str}'** trigger skepticism. "
+                f"Focus on the process and the progress rather than promising 'perfect' results.")
 
+        if hypnotic_count > 0:
+            hypno_str = ", ".join(set(hypnotic_hits))
+            # We use a 'Success' style tip here because hypnotic language is usually good for connection
+            extra_tips.append(f"🎯 AUTHENTICITY WIN: You've used hypnotic 'invitation' words like **'{hypno_str}'**. "
+                              "These help bypass the critical factor and build a deeper connection with your reader.")
 
-        # print(f'Overall Vibe: {vibe}')
-        # print(f'Breakdown: {neg_score}% Negative | {pos_score}% Positive')
-        # print(f'Suggested Action: {suggestion}')
-        #
-        # for tip in extra_tips:
-        #     print(tip)
-        #
-        # print(scores)
 
         # --- STREAMLIT OUTPUT DISPLAY ---
         st.divider()
@@ -193,10 +213,3 @@ if st.button("Analyze Copy"):
             for tip in extra_tips:
                 st.info(tip)
 
-        # Display raw scores in an expander for debugging
-        with st.expander("View Raw Technical Scores"):
-            st.write(f"TextBlob Polarity: {polarity}")
-            st.write(scores)
-
-#TODO - See if we can catch the actual words they used in the response for salesy talk
-#TODO - Look at maybe creating a CSV for the phrases
