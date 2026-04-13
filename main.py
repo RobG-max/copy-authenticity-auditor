@@ -6,6 +6,15 @@ nltk.download('vader_lexicon', quiet=True)
 
 # --- STREAMLIT UI SETUP ---
 st.set_page_config(page_title="ReAmbition Authenticity Auditor", page_icon="🧠")
+st.markdown("""
+    <style>
+    h1, h2, h3, p {
+        word-break: normal !important;
+        overflow-wrap: anywhere !important;
+        hyphens: none !important;
+    }
+    </style>
+""", unsafe_allow_html=True)
 st.title("🔍 The Authenticity Auditor")
 st.markdown("Strip away the salesy noise. Use this tool to identify psychological barriers and artificial language "
             "that prevent you from building a real connection with your audience.")
